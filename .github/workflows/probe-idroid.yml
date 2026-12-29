@@ -42,16 +42,11 @@ jobs:
             echo "model=$(adb shell getprop ro.product.model | tr -d '\r')"
             echo "abilist=$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
             echo "abilist64=$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
-            set +e
-            OUT=$(adb install -r /tmp/iDroid-beta.apk 2>&1)
-            RC=$?
-            set -e
-            echo "install_rc=$RC"
-            echo "install_output=$OUT"
-            echo "idroid_packages=$(adb shell pm list packages | grep -c idroid || true)"
-            set +e
-            OUT2=$(adb install -r -g /tmp/iDroid-beta.apk 2>&1)
-            RC2=$?
-            set -e
-            echo "install_again_rc=$RC2"
-            echo "install_again_output=$OUT2"
+            echo "--- install attempt:"
+            adb install -r /tmp/iDroid-beta.apk > /tmp/install.txt 2>&1 || true
+            cat /tmp/install.txt
+            echo "--- idroid packages after the attempt:"
+            adb shell pm list packages | grep -c idroid || true
+            echo "--- second attempt with -g:"
+            adb install -r -g /tmp/iDroid-beta.apk > /tmp/install2.txt 2>&1 || true
+            cat /tmp/install2.txt
