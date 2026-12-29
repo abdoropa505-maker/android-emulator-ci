@@ -1,0 +1,57 @@
+name: probe-idroid
+
+# Answers one question with evidence: can the iDroid APK install on the x86_64 Android emulator
+# that GitHub's runners boot with KVM? Prints the APK's own ABIs, the emulator's abilists, and
+# the exact install result. Nothing private is used.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - name: Download the iDroid beta APK and list its ABIs
+        run: |
+          curl -sSL -o /tmp/iDroid-beta.apk https://github.com/tiann/iDroid/releases/download/beta/iDroid-beta.apk
+          ls -l /tmp/iDroid-beta.apk
+          echo "--- ABIs in the APK:"
+          unzip -l /tmp/iDroid-beta.apk | grep -oE 'lib/[a-z0-9_-]+/' | sort -u
+          echo "--- native libraries (first 30):"
+          unzip -l /tmp/iDroid-beta.apk | grep -E 'lib/.*\.so' | awk '{print $4}' | sort -u | head -30
+
+      - name: Boot the emulator and try to install iDroid
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb wait-for-device
+            adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+            echo "model=$(adb shell getprop ro.product.model | tr -d '\r')"
+            echo "abilist=$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+            echo "abilist64=$(adb shell getprop ro.product.cpu.abilist64 | tr -d '\r')"
+            set +e
+            OUT=$(adb install -r /tmp/iDroid-beta.apk 2>&1)
+            RC=$?
+            set -e
+            echo "install_rc=$RC"
+            echo "install_output=$OUT"
+            echo "idroid_packages=$(adb shell pm list packages | grep -c idroid || true)"
+            set +e
+            OUT2=$(adb install -r -g /tmp/iDroid-beta.apk 2>&1)
+            RC2=$?
+            set -e
+            echo "install_again_rc=$RC2"
+            echo "install_again_output=$OUT2"
