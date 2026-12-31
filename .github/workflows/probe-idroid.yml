@@ -29,7 +29,7 @@ jobs:
           unzip -l /tmp/iDroid-beta.apk | grep -E 'lib/.*\.so' | awk '{print $4}' | sort -u | head -30
 
       - name: Boot the emulator and try to install iDroid
-        uses: ReactiveCircus/android-emulator-runner@v2
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 33
           target: google_apis
