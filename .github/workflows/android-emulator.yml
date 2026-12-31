@@ -16,7 +16,7 @@ jobs:
           ls -l /dev/kvm
 
       - name: Boot the emulator and prove it answers
-        uses: ReactiveCircus/android-emulator-runner@v2
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 33
           target: google_apis
